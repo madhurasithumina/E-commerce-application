@@ -1,9 +1,10 @@
 import { motion } from 'framer-motion'
 import { useState } from 'react'
-import { Check, Search, Bike, Phone, PackageCheck, ClipboardCheck, UserCheck, Home, XCircle } from 'lucide-react'
+import { Check, Search, History, ChevronRight, Bike, Phone, PackageCheck, ClipboardCheck, UserCheck, Home, XCircle } from 'lucide-react'
 import { useStore } from '../../../lib/store.jsx'
 import { go } from '../../../app/router.js'
-import { lkr, kg, dt, cls } from '../../../lib/format.js'
+import { lkr, kg, dt, dshort, cls } from '../../../lib/format.js'
+import { digits } from '../../../data/accounts.js'
 import { areaById, ymd } from '../../../data/catalog.js'
 import { Button, Field, Input, StatusBadge } from '../../../components/ui/UI.jsx'
 import MessagePreview from '../components/MessagePreview.jsx'
@@ -109,12 +110,90 @@ export function OrderPage({ no }) {
   )
 }
 
+export function OrdersPage() {
+  const { orders, me } = useStore()
+  const mine = me ? orders.filter(o => o.customer.accountId
+    ? o.customer.accountId === me.id
+    : me.phone && digits(o.customer.phone) === digits(me.phone)
+  ).sort((a, b) => b.createdAt.localeCompare(a.createdAt)) : []
+  const active = []
+  const past = []
+  for (const order of mine) {
+    if (['Delivered', 'Cancelled'].includes(order.status)) past.push(order)
+    else active.push(order)
+  }
+
+  return (
+    <div className="mx-auto max-w-[1000px] space-y-8 px-4 pt-10">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-4xl font-extrabold">Your orders</h1>
+        <Button onClick={() => go('track')}><Search size={18} /> Track order</Button>
+      </div>
+      {me ? (
+        <>
+          <OrderList orders={active} active />
+          <OrderList orders={past} />
+        </>
+      ) : (
+        <div className="rounded-3xl border border-line bg-raised p-8 text-center">
+          <History size={28} className="mx-auto text-muted" />
+          <p className="mt-3 font-bold">Sign in to see your active orders and order history</p>
+          <p className="mt-1 text-sm text-muted">You can also track an order without signing in.</p>
+          <Button className="mt-5" onClick={() => go('login~orders')}>Sign in</Button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function OrderList({ orders, active = false }) {
+  const Icon = active ? Bike : History
+  return (
+    <section>
+      <h2 className="mb-4 flex items-center gap-2 font-sans text-xl font-bold">
+        <Icon size={21} className="text-royal" />
+        {active ? 'Active orders' : 'Order history'}
+        <span className="rounded-full bg-ice px-2.5 py-1 text-sm text-royal">{orders.length}</span>
+      </h2>
+      {!orders.length ? (
+        <div className="rounded-3xl border border-line bg-raised p-6 text-center text-sm text-muted">
+          {active ? <p>No active orders. <a href="#shop" className="font-bold text-royal hover:underline">Shop seafood</a></p>
+            : <p>Delivered and cancelled orders will appear here.</p>}
+        </div>
+      ) : (
+        <ul className="space-y-3">
+          {orders.map(o => (
+            <li key={o.no}>
+              <a href={`#order-${o.no}`} className="block rounded-3xl border border-line bg-raised p-5 transition-colors hover:border-royal sm:p-6">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span className="font-bold">{o.no}</span>
+                  <StatusBadge status={o.status} />
+                  <span className="text-sm text-muted sm:ml-auto">Placed {dt(o.createdAt)}</span>
+                </div>
+                <div className="mt-3 flex flex-wrap items-baseline justify-between gap-2">
+                  <span className="min-w-0 flex-1 truncate">{o.items.map(item => item.name).join(', ')}</span>
+                  <span className="tnum font-bold">{lkr(o.total)}</span>
+                </div>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-sm">
+                  <span className="text-muted">{active
+                    ? `Delivery · ${o.slot.date === ymd(new Date()) ? 'Today' : dshort(o.slot.date)}, ${o.slot.time}`
+                    : `${o.items.length} item${o.items.length === 1 ? '' : 's'} · ${o.payment.method === 'COD' ? 'Cash on delivery' : o.payment.method}`}</span>
+                  <span className="inline-flex items-center gap-1 font-bold text-royal">{active ? 'View progress' : 'View details'} <ChevronRight size={16} /></span>
+                </div>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
 export function TrackPage({ notFound }) {
-  const { orders, customer } = useStore()
+  const { orders } = useStore()
   const [no, setNo] = useState(notFound || '')
   const [phone, setPhone] = useState('')
   const [err, setErr] = useState(notFound ? 'We could not find that order.' : '')
-  const mine = customer ? orders.filter(o => o.customer.phone === customer.phone).slice(0, 5) : []
   const find = e => {
     e.preventDefault()
     const n = no.trim().toUpperCase().replace(/^(\d)/, 'SRL-$1')
@@ -125,28 +204,16 @@ export function TrackPage({ notFound }) {
   const sample = orders.find(o => o.status === 'Out for Delivery') || orders[0]
   return (
     <div className="mx-auto max-w-xl px-4 pt-14">
+      <a href="#orders" className="mb-4 inline-flex items-center gap-1 text-sm font-semibold text-royal hover:underline"><ChevronRight className="rotate-180" size={16} /> Your orders</a>
       <h1 className="text-4xl font-extrabold">Track your order</h1>
       <p className="mt-2 text-muted">Enter your order number and the last 4 digits of your phone.</p>
-      <form onSubmit={find} className="mt-8 space-y-4 rounded-3xl border border-line bg-raised p-6">
+      <form onSubmit={find} className="mt-4 space-y-4 rounded-3xl border border-line bg-raised p-6">
         <Field label="Order number"><Input value={no} onChange={e => setNo(e.target.value)} placeholder="SRL-10345" /></Field>
         <Field label="Last 4 digits of your phone"><Input value={phone} onChange={e => setPhone(e.target.value)} inputMode="numeric" placeholder="4567" /></Field>
         {err && <p className="text-sm text-bad">{err}</p>}
         <Button type="submit" size="lg" className="w-full"><Search size={18} /> Find my order</Button>
       </form>
       {sample && <p className="mt-4 text-sm text-muted">Try the demo: order <button className="font-semibold text-royal underline underline-offset-2" onClick={() => { setNo(sample.no); setPhone(sample.customer.phone.slice(-4)); setErr('') }}>{sample.no}</button></p>}
-      {mine.length > 0 && (
-        <div className="mt-10">
-          <h2 className="font-sans text-lg font-bold">Your recent orders</h2>
-          <ul className="mt-3 space-y-2">
-            {mine.map(o => (
-              <li key={o.no}><a href={`#order-${o.no}`} className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-raised p-4 hover:border-royal">
-                <span><span className="font-bold">{o.no}</span><span className="block text-sm text-muted">{dt(o.createdAt)} · {lkr(o.total)}</span></span>
-                <StatusBadge status={o.status} />
-              </a></li>
-            ))}
-          </ul>
-        </div>
-      )}
     </div>
   )
 }
