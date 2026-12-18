@@ -147,7 +147,7 @@ export function Header({ route }) {
           <DeliveryChip light={brand} />
           <SearchBox className="mx-auto hidden w-full max-w-[520px] min-w-0 flex-1 md:block" />
           <div className={cls('ml-auto flex items-center gap-1 md:ml-0', brand && '[&>button]:text-white')}>
-            <a href="#track" className={cls('hidden h-11 items-center gap-2 whitespace-nowrap rounded-full px-3 text-sm font-semibold xl:inline-flex', brand ? 'text-white/85 hover:bg-white/10' : 'text-muted hover:bg-surface hover:text-ink')}><PackageSearch size={18} /> Track order</a>
+            <a href="#orders" className={cls('hidden h-11 items-center gap-2 whitespace-nowrap rounded-full px-3 text-sm font-semibold xl:inline-flex', brand ? 'text-white/85 hover:bg-white/10' : 'text-muted hover:bg-surface hover:text-ink')}><PackageSearch size={18} /> Order</a>
             <AccountButton light={brand} />
             <ThemePicker />
             <span className="hidden md:block"><CartButton big /></span>
@@ -191,8 +191,8 @@ function AccountButton({ light }) {
 
 export function TabBar({ route }) {
   const { cartLines, setCartOpen, me } = useStore()
-  const tabs = [['', 'Home', Home], ['shop', 'Shop', Store], ['track', 'Orders', PackageSearch], [me ? 'account' : 'login', me ? 'Account' : 'Sign in', UserRound]]
-  const on = r => (r === '' ? route === '' : route === r || route.startsWith(r + '-'))
+  const tabs = [['', 'Home', Home], ['shop', 'Shop', Store], ['orders', 'Order', PackageSearch], [me ? 'account' : 'login', me ? 'Account' : 'Sign in', UserRound]]
+  const on = r => r === 'orders' ? route === 'orders' || route === 'track' || route.startsWith('order-') : (r === '' ? route === '' : route === r || route.startsWith(r + '-'))
   return (
     <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-raised/95 px-2 pb-[max(env(safe-area-inset-bottom),8px)] pt-1.5 backdrop-blur-xl md:hidden">
       {tabs.map(([r, l, Icon]) => (

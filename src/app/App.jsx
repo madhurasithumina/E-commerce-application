@@ -16,7 +16,7 @@ import Home from '../features/shop/pages/Home.jsx'
 import Product from '../features/shop/pages/Product.jsx'
 import ShopAll from '../features/shop/pages/ShopAll.jsx'
 import Checkout from '../features/shop/pages/Checkout.jsx'
-import { OrderPage, TrackPage } from '../features/shop/pages/Order.jsx'
+import { OrderPage, OrdersPage, TrackPage } from '../features/shop/pages/Order.jsx'
 import { Privacy, About } from '../features/shop/pages/Info.jsx'
 const AdminApp = lazy(() => import('../features/admin/AdminApp.jsx'))
 const RiderApp = lazy(() => import('../features/rider/RiderApp.jsx'))
@@ -27,6 +27,7 @@ function Shop({ route }) {
   else if (route === 'shop' || route.startsWith('shop-')) page = <ShopAll cat={route.slice(5) || 'all'} />
   else if (route.startsWith('search-')) page = <ShopAll cat="all" q={decodeURIComponent(route.slice(7))} />
   else if (route === 'checkout') page = <Checkout />
+  else if (route === 'orders') page = <OrdersPage />
   else if (route === 'track') page = <TrackPage />
   else if (route.startsWith('order-')) page = <OrderPage no={route.slice(6)} />
   else if (route === 'privacy') page = <Privacy />
